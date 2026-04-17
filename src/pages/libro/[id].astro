@@ -1,0 +1,79 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { SHOW_BUY_BUTTON } from 'astro:env/server';
+import { getCollection, render } from 'astro:content';
+import BookScore from '../../components/BookScore.astro';
+import BuyButton from '../../components/BuyButton.astro';
+
+export async function getStaticPaths() {
+  // return [
+  //   {
+  //     params: { id: 'aprendiendo-git' },
+  //     props: { title: "Aprendiendo Git y GitHub" }
+  //   },
+  //   {
+  //     params: { id: 'learning-typescript' },
+  //     props: { title: "Aprendiendo TypeScript" }
+  //   },
+  // ] 
+
+  const books = await getCollection('books');
+  return books.map(book => ({
+    params: { id: book.id },
+    props: { book }
+  }));
+
+}
+
+// const { title } = Astro.props;
+const { book } = Astro.props;
+const { id, data } = book;
+const { title, img, buy } = data;
+
+const { Content } = await render(book);
+
+export const prerender = true;
+---
+
+<Layout title={`${title} - Dev Books`}>
+  <div class="flex justify-center gap-12">
+    <aside class="flex flex-col items-center gap-4 shrink-0 w-72">
+      <a href="/" class="hover:underline opacity-70">Volver atras</a>
+      <img transition:name={`img-${id}`} src={`/${img}`} alt={title} class="rounded-lg w-full h-auto" />
+      <!-- <span id="score" class="text-sm"></span> -->
+      <BookScore server:defer>
+        <span slot="fallback" class="text-xs opacity-70">Cargando puntuación...</span>
+      </BookScore>
+      {
+        SHOW_BUY_BUTTON && <BuyButton server:defer buy={buy} />
+      }
+    </aside>
+
+    <main>
+      <h1 transition:name={`title-${id}`} class="text-3xl font-extrabold mb-4">{title}</h1>
+      <div class="prose prose-invert">
+        <Content />
+      </div>
+    </main>
+  </div>
+</Layout>
+
+<!-- <script>
+  import { SCORE_API_ENDPOINT } from 'astro:env/client';
+
+  const scoreElement = document.getElementById('score');
+
+  fetch(SCORE_API_ENDPOINT)
+    .then(response => response.text())
+    .then(score => {
+      if (scoreElement) {
+        scoreElement.textContent = `Puntuación: ${score}/5`;
+      }
+    })
+    .catch(error => {
+      console.error('Error fetching score:', error);
+      if (scoreElement) {
+        scoreElement.textContent = 'No se pudo cargar la puntuación';
+      }
+    });
+</script> -->
